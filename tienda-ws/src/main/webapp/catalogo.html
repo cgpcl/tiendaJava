@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catalogo de la tienda</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  .grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .tarjeta { border: 1px solid #ccc; border-radius: 8px; padding: 12px; }
+  .tarjeta h3 { margin: 0 0 6px; font-size: 16px; }
+  .cat { color: #666; font-size: 13px; }
+  .precio { font-size: 20px; margin: 8px 0; }
+  .sin-stock { color: #c00; }
+  #estado { color: #666; }
+</style>
+</head>
+<body>
+<h1>Catalogo de la tienda</h1>
+<p>
+  Categoria:
+  <select id="filtro" onchange="mostrar()"><option value="">Todas</option></select>
+  · <a href="./">Probador SOAP</a>
+</p>
+<p id="estado">Cargando...</p>
+<div class="grilla" id="grilla"></div>
+
+<script>
+  var productos = [];
+
+  // Ruta relativa: funciona en localhost:8080/tienda-ws/ y en la URL de Render
+  async function cargar() {
+    var estado = document.getElementById('estado');
+    try {
+      var r = await fetch('api/productos');
+      if (!r.ok) throw new Error('la API respondio HTTP ' + r.status);
+      productos = await r.json();
+      var categorias = [...new Set(productos.map(function (p) { return p.categoria; }))];
+      var filtro = document.getElementById('filtro');
+      categorias.forEach(function (c) {
+        var op = document.createElement('option');
+        op.value = c;
+        op.textContent = c;
+        filtro.appendChild(op);
+      });
+      estado.textContent = productos.length + ' productos';
+      mostrar();
+    } catch (e) {
+      estado.textContent = 'No se pudo cargar el catalogo: ' + e.message;
+    }
+  }
+
+  function mostrar() {
+    var cat = document.getElementById('filtro').value;
+    var grilla = document.getElementById('grilla');
+    grilla.innerHTML = '';
+    productos
+      .filter(function (p) { return cat === '' || p.categoria === cat; })
+      .forEach(function (p) {
+        var div = document.createElement('div');
+        div.className = 'tarjeta';
+        var stock = p.stock === 0
+          ? '<span class="sin-stock">Sin stock</span>'
+          : 'Stock: ' + p.stock;
+        div.innerHTML =
+          '<h3></h3><div class="cat"></div>' +
+          '<div class="precio">$' + p.precio.toLocaleString('es-CL') + '</div>' +
+          '<div>' + stock + '</div>';
+        div.querySelector('h3').textContent = p.nombre;
+        div.querySelector('.cat').textContent = p.categoria;
+        grilla.appendChild(div);
+      });
+  }
+
+  cargar();
+</script>
+</body>
+</html>
